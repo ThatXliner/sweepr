@@ -107,6 +107,26 @@ test('blitz: flagging marks a hidden cell and invert controls swaps actions', as
 	await expect(b).toHaveText('🚩');
 });
 
+test('tactical: flagging a safe square eliminates you', async ({ page }) => {
+	await openTacticalBotGame(page);
+	await page.getByRole('button', { name: /Ready/ }).click();
+	const myCells = page.locator('[data-player-panel="0"] button[data-row]');
+	await myCells.nth(40).click();
+
+	const status = page.locator('[data-player-panel="0"]').getByText(/^(alive|eliminated)$/);
+	for (let i = 0; i < (await myCells.count()); i++) {
+		const cell = myCells.nth(i);
+		const cls = (await cell.getAttribute('class')) ?? '';
+		if (cls.includes('bg-cell-revealed') || (await cell.textContent())?.trim()) continue;
+		await cell.click({ button: 'right' });
+		if ((await status.textContent()) === 'eliminated') break;
+	}
+
+	await expect(status).toHaveText('eliminated');
+	await expect(page.getByText('Wrong flag — that square was safe.')).toBeVisible();
+	await expect(myCells.filter({ hasText: '❌' })).toHaveCount(1);
+});
+
 test('tactical: bots sweep their guessless boards and make progress', async ({ page }) => {
 	await openTacticalBotGame(page);
 	// Spend all 10 mines on the first opponent. Guessless mode turns those into

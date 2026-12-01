@@ -73,6 +73,18 @@ describe('Tactical mine attacks and escape', () => {
 		expect(game.checkTacticalClear()).toBe(false);
 	});
 
+	it('eliminates a player who flags a safe square', () => {
+		const game = Game.fromMines(3, 3, [
+			[0, 0],
+			[0, 2]
+		]);
+		game.flagCell(0, 0);
+		expect(game.checkTacticalLose()).toBe(false);
+		game.flagCell(2, 2);
+		expect(game.checkLose()).toBe(false);
+		expect(game.checkTacticalLose()).toBe(true);
+	});
+
 	it('rejects injections on mines, flags, revealed cells and revealed neighbors', () => {
 		const game = Game.fromMines(5, 5, [[0, 1]]);
 		game.revealCell(0, 0);
