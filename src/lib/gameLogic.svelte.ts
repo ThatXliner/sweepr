@@ -74,7 +74,7 @@ export class Game {
 	/** Tactical requires identifying the remaining mines before dealing again. */
 	public checkTacticalClear(): boolean {
 		return (
-			!this.checkLose() &&
+			!this.checkTacticalLose() &&
 			this.board.every((row) =>
 				row.every((cell) => (cell.isMine ? cell.isFlagged : cell.isRevealed && !cell.isFlagged))
 			)
@@ -87,6 +87,14 @@ export class Game {
 
 	public checkLose(): boolean {
 		return this.board.some((row) => row.some((cell) => cell.isRevealed && cell.isMine));
+	}
+
+	/** Tactical also eliminates on a wrong flag, so flags can't be used to probe for mines. */
+	public checkTacticalLose(): boolean {
+		return (
+			this.checkLose() ||
+			this.board.some((row) => row.some((cell) => cell.isFlagged && !cell.isMine))
+		);
 	}
 
 	public revealCell(row: number, col: number): Board {

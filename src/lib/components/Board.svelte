@@ -18,6 +18,8 @@
 		markEmoji?: string;
 		// Accessible name for the grid as a whole (e.g. "Your board").
 		label?: string;
+		// Mark flags on safe squares as wrong, for a board that has been lost.
+		showWrongFlags?: boolean;
 	}
 
 	let {
@@ -29,7 +31,8 @@
 		unrevealedBg,
 		marks,
 		markEmoji = '🎯',
-		label = 'Minesweeper board'
+		label = 'Minesweeper board',
+		showWrongFlags = false
 	}: Props = $props();
 
 	let touchStart = $state(0);
@@ -124,7 +127,7 @@
 	function content(cell: Board[number][number], row: number, col: number): string {
 		if (cell.isRevealed && cell.isMine) return '💣';
 		if (cell.isRevealed) return cell.adjacentMines ? String(cell.adjacentMines) : '';
-		if (cell.isFlagged) return '🚩';
+		if (cell.isFlagged) return showWrongFlags && !cell.isMine ? '❌' : '🚩';
 		if (marks?.has(`${row},${col}`)) return markEmoji;
 		return '';
 	}
@@ -135,7 +138,8 @@
 		if (cell.isRevealed && cell.isMine) return `${pos}, mine`;
 		if (cell.isRevealed)
 			return `${pos}, ${cell.adjacentMines ? `${cell.adjacentMines} adjacent mines` : 'empty'}`;
-		if (cell.isFlagged) return `${pos}, flagged`;
+		if (cell.isFlagged)
+			return showWrongFlags && !cell.isMine ? `${pos}, wrongly flagged` : `${pos}, flagged`;
 		if (marks?.has(`${row},${col}`)) return `${pos}, marked`;
 		return `${pos}, covered`;
 	}

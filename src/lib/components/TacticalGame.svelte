@@ -322,13 +322,14 @@
 	function checkPlayer(id: number) {
 		if (!alive[id]) return;
 		const networkDriven = !!net?.peerForSlot?.[id];
-		if (games[id].checkLose()) {
+		if (games[id].checkTacticalLose()) {
 			// A network peer announces its own death via `dead`; don't double-count.
 			if (!networkDriven) {
 				alive[id] = false;
 				alive = [...alive];
 				bots[id]?.stop();
 			}
+			if (id === HUMAN && net) broadcastMove(net.channel, { kind: 'dead', from: net.memberId });
 		} else if (games[id].checkTacticalClear()) {
 			cleared[id]++;
 			cleared = [...cleared];
@@ -502,9 +503,6 @@
 		boards = [...boards];
 		if (net) broadcastMove(net.channel, { kind: 'reveal', from: net.memberId, r: row, c: col });
 		checkPlayer(HUMAN);
-		if (net && games[HUMAN].checkLose()) {
-			broadcastMove(net.channel, { kind: 'dead', from: net.memberId });
-		}
 	}
 	function flag(row: number, col: number) {
 		if (phase !== 'sweeping' || !alive[HUMAN] || !games.length) return;
@@ -516,6 +514,7 @@
 		boards[HUMAN] = games[HUMAN].flagCell(row, col);
 		boards = [...boards];
 		if (net) broadcastMove(net.channel, { kind: 'flag', from: net.memberId, r: row, c: col });
+		if (cell.isFlagged && !cell.isMine) attackNotice = 'Wrong flag — that square was safe.';
 		// A correct flag attacks the currently selected opponent once.
 		const key = `${row},${col}`;
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -631,7 +630,7 @@
 			</p>
 			<p>
 				<strong>Sweeping:</strong> once everyone's ready, clear the board your opponents built for you.
-				Left click reveals, right click flags. Hit a mine and you're eliminated.
+				Left click reveals, right click flags. Hit a mine or flag a safe square and you're eliminated.
 			</p>
 			<p>
 				<strong>Attack:</strong> each correct flag sends one hit to your one selected target.
@@ -848,6 +847,7 @@
 				<Board_
 					board={boards[HUMAN]}
 					interactive={phase === 'sweeping' && alive[HUMAN]}
+					showWrongFlags={!alive[HUMAN]}
 					{onCell}
 					{onCellAlt}
 					cellSize="h-7 w-7"
